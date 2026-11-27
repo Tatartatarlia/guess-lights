@@ -16,8 +16,9 @@
          padding:10px;border:1px solid #ddd;border-radius:8px;}
   .guess .tiles{display:flex;flex-direction:column;gap:6px;}
 
-  .tile{width:56px;height:38px;border-radius:6px;display:flex;align-items:center;
-        justify-content:center;font-size:14px;font-weight:600;user-select:none;}
+  .tile{width:56px;height:80px;display:flex;align-items:center;
+        justify-content:center;font-size:14px;font-weight:600;user-select:none;
+        clip-path:polygon(14% 0,86% 0,100% 8%,100% 88%,94% 100%,6% 100%,0 88%,0 8%);}
   .fields{display:flex;flex-direction:column;gap:4px;font-size:13px;}
   .fields label{display:flex;align-items:center;gap:4px;white-space:nowrap;}
   input[type=number]{width:46px;padding:3px;font-size:14px;box-sizing:border-box;}
@@ -32,7 +33,7 @@
   #list{display:flex;flex-wrap:wrap;gap:16px;}
   .res-item{display:flex;flex-direction:column;gap:5px;padding:8px;
             border:1px solid #eee;border-radius:8px;background:#fafafa;}
-  .res-item .tile{width:48px;height:30px;font-size:13px;}
+  .res-item .tile{width:46px;height:66px;font-size:12px;}
 </style>
 </head>
 <body>
@@ -47,12 +48,12 @@
 
 <script>
 const COLORS = [
-  {name:'绿',   bg:'#3aa655', fg:'#fff'},
-  {name:'浅蓝', bg:'#7fd4f5', fg:'#123'},
-  {name:'紫',   bg:'#9b59b6', fg:'#fff'},
-  {name:'红',   bg:'#e74c3c', fg:'#fff'},
-  {name:'深蓝', bg:'#1e3a8a', fg:'#fff'},
-  {name:'黄',   bg:'#f1c40f', fg:'#333'}
+  {name:'绿',   bg:'#53c667', fg:'#12381c'},
+  {name:'浅蓝', bg:'#3fc4cd', fg:'#08383c'},
+  {name:'紫',   bg:'#d07af2', fg:'#3d1460'},
+  {name:'红',   bg:'#f16361', fg:'#4a1214'},
+  {name:'深蓝', bg:'#5897dc', fg:'#0c2d5c'},
+  {name:'黄',   bg:'#f89a54', fg:'#4a2408'}
 ];
 const CMAP = {};
 COLORS.forEach(c => CMAP[c.name] = c);
