@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>彩灯顺序推理</title>
+<style>
+  body{font-family:system-ui,"Microsoft YaHei",sans-serif;margin:16px;color:#222;}
+  h1{font-size:18px;margin:0 0 12px;}
+  .hint{font-size:13px;color:#666;margin-bottom:12px;}
+
+  /* 三个固定组合横向并排 */
+  .guesses-row{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;
+               margin-bottom:18px;}
+  .guess{display:flex;flex-direction:column;align-items:center;gap:8px;
+         padding:10px;border:1px solid #ddd;border-radius:8px;}
+  .guess .tiles{display:flex;flex-direction:column;gap:6px;}
+
+  .tile{width:56px;height:38px;border-radius:6px;display:flex;align-items:center;
+        justify-content:center;font-size:14px;font-weight:600;user-select:none;}
+  .fields{display:flex;flex-direction:column;gap:4px;font-size:13px;}
+  .fields label{display:flex;align-items:center;gap:4px;white-space:nowrap;}
+  input[type=number]{width:46px;padding:3px;font-size:14px;box-sizing:border-box;}
+
+  button{padding:8px 16px;font-size:14px;cursor:pointer;border-radius:6px;
+         border:1px solid #888;background:#f5f5f5;}
+  button:hover{background:#eaeaea;}
+
+  /* 结果区另起一排 */
+  #result{margin-top:16px;}
+  .count{font-size:13px;color:#555;margin-bottom:10px;}
+  #list{display:flex;flex-wrap:wrap;gap:16px;}
+  .res-item{display:flex;flex-direction:column;gap:5px;padding:8px;
+            border:1px solid #eee;border-radius:8px;background:#fafafa;}
+  .res-item .tile{width:48px;height:30px;font-size:13px;}
+</style>
+</head>
+<body>
+
+<h1>彩灯顺序推理</h1>
+<div class="hint">共 6 种颜色（绿、浅蓝、紫、红、深蓝、黄），4 个位置，颜色不重复。请填写每组的反馈数字后点击计算。</div>
+
+<div class="guesses-row" id="guesses"></div>
+<button id="btn">计算所有可能</button>
+
+<div id="result"></div>
+
+<script>
+const COLORS = [
+  {name:'绿',   bg:'#3aa655', fg:'#fff'},
+  {name:'浅蓝', bg:'#7fd4f5', fg:'#123'},
+  {name:'紫',   bg:'#9b59b6', fg:'#fff'},
+  {name:'红',   bg:'#e74c3c', fg:'#fff'},
+  {name:'深蓝', bg:'#1e3a8a', fg:'#fff'},
+  {name:'黄',   bg:'#f1c40f', fg:'#333'}
+];
+const CMAP = {};
+COLORS.forEach(c => CMAP[c.name] = c);
+
+// 三个待验证的组合（每个组合内部灯从上到下排列）
+const GUESSES = [
+  ['绿','浅蓝','紫','红'],
+  ['浅蓝','紫','红','深蓝'],
+  ['深蓝','紫','浅蓝','绿']
+];
+
+/* ---------- 生成界面 ---------- */
+const gWrap = document.getElementById('guesses');
+GUESSES.forEach(g => {
+  const div = document.createElement('div');
+  div.className = 'guess';
+  div.innerHTML =
+    '<div class="tiles">' +
+      g.map(n => `<div class="tile" style="background:${CMAP[n].bg};color:${CMAP[n].fg}">${n}</div>`).join('') +
+    '</div>' +
+    '<div class="fields">' +
+      '<label>完全正确 <input type="number" class="exact" min="0" max="4" step="1"></label>' +
+      '<label>只有颜色正确 <input type="number" class="only" min="0" max="4" step="1"></label>' +
+    '</div>';
+  gWrap.appendChild(div);
+});
+
+/* ---------- 生成所有 4 位不重复排列（6*5*4*3 = 360） ---------- */
+function allPerms(){
+  const res = [], cur = [], used = new Set();
+  (function rec(){
+    if (cur.length === 4){ res.push(cur.slice()); return; }
+    for (const c of COLORS){
+      if (used.has(c.name)) continue;
+      used.add(c.name); cur.push(c.name);
+      rec();
+      cur.pop(); used.delete(c.name);
+    }
+  })();
+  return res;
+}
+const ALL = allPerms();
+
+/* ---------- 计算反馈：返回 [完全正确, 只有颜色正确] ---------- */
+function feedback(guess, answer){
+  let exact = 0;
+  for (let i = 0; i < 4; i++) if (guess[i] === answer[i]) exact++;
+  const set = new Set(answer);
+  let common = 0;
+  for (const c of new Set(guess)) if (set.has(c)) common++;
+  return [exact, common - exact];
+}
+
+/* ---------- 主流程 ---------- */
+document.getElementById('btn').onclick = function(){
+  const rows = [...document.querySelectorAll('.guess')];
+  const cons = [];
+  for (let i = 0; i < rows.length; i++){
+    const eStr = rows[i].querySelector('.exact').value.trim();
+    const oStr = rows[i].querySelector('.only').value.trim();
+    if (eStr === '' || oStr === ''){
+      alert('请填写第 ' + (i+1) + ' 个组合的两个数字');
+      return;
+    }
+    const e = Number(eStr), o = Number(oStr);
+    if (!Number.isInteger(e) || !Number.isInteger(o) ||
+        e < 0 || o < 0 || e > 4 || o > 4 || e + o > 4){
+      alert('第 ' + (i+1) + ' 个组合的数值不合法（0~4，且两数之和不超过 4）');
+      return;
+    }
+    cons.push([e, o]);
+  }
+
+  const result = ALL.filter(ans =>
+    GUESSES.every((g, i) => {
+      const [e, o] = feedback(g, ans);
+      return e === cons[i][0] && o === cons[i][1];
+    })
+  );
+
+  render(result);
+};
+
+function render(list){
+  const box = document.getElementById('result');
+  if (list.length === 0){
+    box.innerHTML = '<div class="count">没有符合条件的组合，请检查输入。</div>';
+    return;
+  }
+  box.innerHTML = '<div class="count">共有 ' + list.length + ' 种可能的顺序：</div><div id="list"></div>';
+  const wrap = document.getElementById('list');
+  list.forEach(ans => {
+    const d = document.createElement('div');
+    d.className = 'res-item';
+    d.innerHTML = ans.map(n =>
+      `<div class="tile" style="background:${CMAP[n].bg};color:${CMAP[n].fg}">${n}</div>`
+    ).join('');
+    wrap.appendChild(d);
+  });
+}
+</script>
+
+</body>
+</html>
